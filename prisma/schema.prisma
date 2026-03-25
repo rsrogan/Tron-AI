@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String?            @unique
+  name              String?
+  conversations     Conversation[]
+  tasks             Task[]
+  reminders         Reminder[]
+  alarms            Alarm[]
+  scheduledMessages ScheduledMessage[]
+  emergencyContacts EmergencyContact[]
+  emergencyAlerts   EmergencyAlert[]
+  
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String?
+  messages  Message[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           Role         @default(USER)
+  content        String
+
+  createdAt      DateTime     @default(now())
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  dueDate     DateTime?
+  status      TaskStatus @default(PENDING)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Reminder {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content      String
+  triggerAt    DateTime
+  isTriggered  Boolean   @default(false)
+
+  createdAt    DateTime  @default(now())
+}
+
+model Alarm {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label        String?
+  time         String    // Format HH:MM
+  isActive     Boolean   @default(true)
+  days         String    // JSON string array of days or bitmask
+
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model ScheduledMessage {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipient    String    // Phone number or email
+  content      String
+  sendAt       DateTime
+  isSent       Boolean   @default(false)
+
+  createdAt    DateTime  @default(now())
+}
+
+model EmergencyContact {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  phone        String
+  email        String?
+  relation     String?
+
+  createdAt    DateTime  @default(now())
+}
+
+model EmergencyAlert {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         String    // MEDICAL, SECURITY, etc.
+  message      String?
+  status       String    @default("ACTIVE")
+
+  createdAt    DateTime  @default(now())
+}
+
+enum Role {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
